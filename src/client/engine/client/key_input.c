@@ -26,10 +26,9 @@ static char keyNameBuffer[5]; /* original 0x008ce0cc */
 #define CODUOMP_CONSOLE_BIND_CAPTURE_CVAR \
     "ui_coduomp_consoleBindCapture"
 
-/* COMPATIBILITY_PATCH (NOT_FROM_ORIGINAL_SOURCE): when printable ASCII opens
- * the console through a toggleconsole binding, discard only that opening
- * keystroke's later character event.  Subsequent presses remain ordinary
- * console input. */
+/* COMPATIBILITY_PATCH (NOT_FROM_ORIGINAL_SOURCE): discard the character event
+ * paired with a printable toggleconsole key press, whether it opens or closes
+ * the console. */
 static int32_t coduomp_consoleToggleCharacterKey = -1;
 cvar_t *cl_nodelta;           /* original 0x0495818c */
 cvar_t *cl_debugMove;         /* original 0x04e19980 */
@@ -1240,21 +1239,15 @@ void CL_KeyEvent(int32_t key, qboolean down, uint32_t time)
         coduompUiHasKeyboardFocus != qfalse;
     const qboolean coduompValidConsoleAscii =
         key >= ' ' && key <= '~' && key != '`' && key != '~';
-    const qboolean coduompConsoleWasOpen =
-        (cls.keyCatchers & KEYCATCH_CONSOLE) != 0;
     const qboolean coduompSpecialConsoleKey =
         coduompCapturingConsoleBinding == qfalse &&
         coduompConsoleMouseMenuClick == qfalse &&
         (coduompDefaultConsoleKey != qfalse ||
-         (coduompToggleConsoleBinding != qfalse &&
-          (coduompConsoleWasOpen == qfalse ||
-           coduompValidConsoleAscii == qfalse)));
+         coduompToggleConsoleBinding != qfalse);
 
     if (coduomp_consoleToggleCharacterKey != -1 &&
-        ((down == qfalse &&
-          key == coduomp_consoleToggleCharacterKey) ||
-         (down != qfalse &&
-          key != coduomp_consoleToggleCharacterKey))) {
+        down != qfalse &&
+        key != coduomp_consoleToggleCharacterKey) {
         coduomp_consoleToggleCharacterKey = -1;
     }
     state->down = down;
@@ -1301,9 +1294,7 @@ void CL_KeyEvent(int32_t key, qboolean down, uint32_t time)
             (cls.keyCatchers & KEYCATCH_CONSOLE) != 0 ||
             sv_running->integer != 0 ||
             sv_disableClientConsole->integer == 0;
-        if (down != qfalse &&
-            coduompConsoleWasOpen == qfalse &&
-            coduompToggleConsoleBinding != qfalse &&
+        if (down != qfalse && coduompToggleConsoleBinding != qfalse &&
             coduompValidConsoleAscii != qfalse) {
             coduomp_consoleToggleCharacterKey = key;
         }
@@ -1330,6 +1321,10 @@ void CL_KeyEvent(int32_t key, qboolean down, uint32_t time)
     if (key == K_ESCAPE && down != qfalse) {
         if ((cls.keyCatchers & KEYCATCH_MESSAGE) != 0) {
             Message_Key(K_ESCAPE);
+            return;
+        }
+        if ((cls.keyCatchers & KEYCATCH_CONSOLE) != 0) {
+            Con_ToggleConsole_f();
             return;
         }
         if ((cls.keyCatchers & KEYCATCH_CGAME) != 0) {
