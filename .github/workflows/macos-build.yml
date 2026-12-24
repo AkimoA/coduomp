@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 90
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install build dependencies
         run: brew install pkgconf sdl2 jpeg-turbo minizip
@@ -21,7 +21,7 @@ jobs:
         run: make JOBS=3 macos-zip
 
       - name: Upload macOS app
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: opencoduo-macos-arm64-${{ github.sha }}
           path: .workbench/build/macos/opencoduo-macos-arm64.zip
